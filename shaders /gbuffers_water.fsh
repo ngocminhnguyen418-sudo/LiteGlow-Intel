@@ -15,28 +15,27 @@ void main() {
     vec4 color = texture2D(texture, texcoord) * glcolor;
     vec3 light = texture2D(lightmap, lmcoord).rgb;
 
-    // Deeper crystal-clear ocean tint
-    vec3 deepTint = vec3(0.04, 0.30, 0.58);
-    vec3 baseWater = mix(color.rgb, deepTint, 0.42) * light;
+    // Deep glossy slate-blue water base
+    vec3 deepSlate = vec3(0.08, 0.14, 0.26);
+    vec3 baseWater = mix(color.rgb * 0.55, deepSlate, 0.65) * light;
 
-    // Cheap faked Fresnel sky reflection based on view distance
-    float fresnel = smoothstep(4.0, 28.0, fogFragCoord);
-    vec3 skyReflect = mix(vec3(0.55, 0.78, 1.0), fogColor * 1.15, 0.35);
-    baseWater = mix(baseWater, skyReflect, fresnel * 0.48);
+    // Strong Fresnel sky reflection at grazing angles
+    float fresnel = smoothstep(2.0, 26.0, fogFragCoord);
+    vec3 skyReflect = vec3(0.68, 0.78, 0.95);
+    baseWater = mix(baseWater, skyReflect, fresnel * 0.58);
 
-    // Dual-layer sunlit surface sparkle (branchless)
-    float s1 = sin(texcoord.x * 55.0 + frameTimeCounter * 1.9) *
-               cos(texcoord.y * 55.0 - frameTimeCounter * 1.5);
-    float s2 = sin(texcoord.x * 28.0 - frameTimeCounter * 1.2) *
-               cos(texcoord.y * 28.0 + frameTimeCounter * 1.7);
-    float sparkle = max(s1 + s2 * 0.5, 0.0);
-    baseWater += vec3(0.14, 0.19, 0.24) * (sparkle * sparkle);
+    // Layered animated ripple highlights
+    float r1 = sin(texcoord.x * 42.0 + frameTimeCounter * 2.1) *
+               cos(texcoord.y * 36.0 - frameTimeCounter * 1.6);
+    float r2 = sin(texcoord.x * 24.0 - frameTimeCounter * 1.3 + texcoord.y * 18.0);
+    float ridge = smoothstep(0.25, 0.85, r1 * 0.6 + r2 * 0.4);
+    baseWater += vec3(0.32, 0.38, 0.48) * ridge * 0.55;
 
     color.rgb = baseWater;
-    color.a = clamp(color.a * 0.74 + fresnel * 0.14, 0.38, 0.90);
+    color.a = clamp(color.a * 0.82 + fresnel * 0.12, 0.55, 0.95);
 
-    float fogFactor = clamp((fogFragCoord - far * 0.84) / (far * 0.16), 0.0, 1.0);
-    color.rgb = mix(color.rgb, fogColor * vec3(0.95, 1.0, 1.08), fogFactor * fogFactor);
+    float fogFactor = clamp((fogFragCoord - far * 0.85) / (far * 0.15), 0.0, 1.0);
+    color.rgb = mix(color.rgb, fogColor * vec3(0.92, 0.96, 1.06), fogFactor * fogFactor);
 
     gl_FragColor = color;
 }
