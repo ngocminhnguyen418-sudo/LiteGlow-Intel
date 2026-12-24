@@ -3,12 +3,14 @@
 uniform sampler2D texture;
 uniform sampler2D lightmap;
 uniform vec3 fogColor;
+uniform vec3 sunPosition;
 uniform float far;
 
 varying vec2 texcoord;
 varying vec2 lmcoord;
 varying vec4 glcolor;
 varying float fogFragCoord;
+varying vec3 vNormal;
 
 void main() {
     vec4 color = texture2D(texture, texcoord) * glcolor;
@@ -16,17 +18,25 @@ void main() {
 
     vec3 light = texture2D(lightmap, lmcoord).rgb;
 
-    // Warm golden glow for torches/lanterns
-    float blockLight = clamp((lmcoord.x - 0.05) * 1.1, 0.0, 1.0);
-    light = mix(light, light * vec3(1.25, 0.95, 0.65), blockLight * blockLight * 0.45);
-
-    // Subtle crisp sunlight warmth on open-sky blocks
+    // 1. Directional sunlit warmth vs. cool ambient shade (faked shadows)
+    vec3 sunDir = normalize(sunPosition);
+    float ndl = clamp(dot(normalize(vNormal), sunDir), 0.0, 1.0);
     float skyLight = clamp(lmcoord.y, 0.0, 1.0);
-    light *= mix(vec3(0.92, 0.95, 1.05), vec3(1.06, 1.02, 0.96), skyLight);
+
+    vec3 sunTint = vec3(1.16, 1.04, 0.88);
+    vec3 shadeTint = vec3(0.82, 0.89, 1.06);
+    vec3 dirLight = mix(shadeTint, sunTint, ndl);
+    light *= mix(vec3(1.0), dirLight, skyLight * 0.65);
+
+    // 2. Rich golden-amber torch, glowstone & lantern light
+    float blockLight = clamp((lmcoord.x - 0.04) * 1.15, 0.0, 1.0);
+    float torchCurve = blockLight * blockLight * (3.0 - 2.0 * blockLight);
+    vec3 torchColor = vec3(1.42, 0.96, 0.56);
+    light = mix(light, light * torchColor, torchCurve * 0.72);
 
     color.rgb *= light;
 
-    // Push fog back (0.82 to 1.0 of far) so trees and terrain stay crisp
+    // 3. Soft horizon fog
     float fogFactor = clamp((fogFragCoord - far * 0.82) / (far * 0.18), 0.0, 1.0);
     fogFactor = fogFactor * fogFactor * (3.0 - 2.0 * fogFactor);
     color.rgb = mix(color.rgb, fogColor * vec3(0.95, 1.0, 1.06), fogFactor);
