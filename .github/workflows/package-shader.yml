@@ -1,0 +1,24 @@
+name: Package LiteGlow Intel
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Normalize folder name and zip
+        run: |
+          if [ -d "shaders " ]; then mv "shaders " "shaders"; fi
+          zip -r LiteGlow-Intel.zip shaders/
+
+      - name: Upload LiteGlow-Intel.zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiteGlow-Intel
+          path: LiteGlow-Intel.zip
